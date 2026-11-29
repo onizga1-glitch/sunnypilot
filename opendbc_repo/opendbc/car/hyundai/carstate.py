@@ -1,3 +1,4 @@
+from opendbc.car.carlog import carlog
 from collections import deque
 import copy
 import math
@@ -191,6 +192,12 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
     self.stock_lkas_sys_state = self.lkas11.get("CF_Lkas_LdwsSysState")
     self.stock_lkas_rx_timestamp = cp_cam.ts_nanos["LKAS11"]["CF_Lkas_LdwsOpt_USM"]
     self.stock_lkas_new_values = tuple(cp_cam.vl_all["LKAS11"].get("CF_Lkas_LdwsOpt_USM", ()))
+    if self.CP.carFingerprint == CAR.HYUNDAI_SANTA_FE:
+      if self.stock_lkas_new_values and self.stock_lkas_rx_timestamp > 0:
+        previous = getattr(self, "stock_lkas_last_logged_option", None)
+        if previous != self.stock_lkas_option:
+          carlog.info(f"[TM LKAS] option={self.stock_lkas_option} sys_state={self.stock_lkas_sys_state}")
+          self.stock_lkas_last_logged_option = self.stock_lkas_option
     self.clu11 = copy.copy(cp.vl["CLU11"])
     self.steer_state = cp.vl["MDPS12"]["CF_Mdps_ToiActive"]  # 0 NOT ACTIVE, 1 ACTIVE
     prev_cruise_buttons = self.cruise_buttons[-1]
