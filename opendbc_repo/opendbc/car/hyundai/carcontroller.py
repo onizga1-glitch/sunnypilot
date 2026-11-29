@@ -154,11 +154,42 @@ class CarController(CarControllerBase, EsccCarController, LeadDataCarController,
     sys_warning, sys_state, left_lane_warning, right_lane_warning = process_hud_alert(CC.enabled, self.car_fingerprint,
                                                                                       hud_control)
 
+    # Santa Fe TM stationary LKAS display test
+    rx_ts = getattr(CS, "stock_lkas_rx_timestamp", 0)
+    if rx_ts > 0 and rx_ts != getattr(self, "_tm_lkas_rx_ts", 0):
+      self._tm_lkas_rx_ts = rx_ts
+      self._tm_lkas_rx_frame = self.frame
+
+    fresh_lkas = (
+      self.frame - getattr(self, "_tm_lkas_rx_frame", -1000) <= 10
+    )
+
+    stock_lkas_display = (
+      self.CP.carFingerprint == CAR.HYUNDAI_SANTA_FE
+      and not self.CP.openpilotLongitudinalControl
+      and CS.out.canValid
+      and CS.out.standstill
+      and abs(CS.out.vEgo) < 0.01
+      and str(CS.out.gearShifter) == "park"
+      and not CS.out.cruiseState.available
+      and not CC.enabled
+      and not CC.latActive
+      and apply_torque == 0
+      and not apply_steer_req
+      and not torque_fault
+      and not sys_warning
+      and not left_lane_warning
+      and not right_lane_warning
+      and str(hud_control.visualAlert) == "none"
+      and fresh_lkas
+    )
+
     can_sends.append(hyundaican.create_lkas11(self.packer, self.frame, self.CP, apply_torque, apply_steer_req,
                                               torque_fault, CS.lkas11, sys_warning, sys_state, CC.enabled,
                                               hud_control.leftLaneVisible, hud_control.rightLaneVisible,
                                               left_lane_warning, right_lane_warning,
-                                              self.lkas_icon))
+                                              self.lkas_icon,
+                                              stock_lkas_display=stock_lkas_display))
 
     # Button messages
     if not self.CP.openpilotLongitudinalControl:

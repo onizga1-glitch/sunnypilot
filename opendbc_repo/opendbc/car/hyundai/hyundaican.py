@@ -11,7 +11,7 @@ def create_lkas11(packer, frame, CP, apply_torque, steer_req,
                   torque_fault, lkas11, sys_warning, sys_state, enabled,
                   left_lane, right_lane,
                   left_lane_depart, right_lane_depart,
-                  lkas_icon):
+                  lkas_icon, stock_lkas_display=False):
   values = {s: lkas11[s] for s in [
     "CF_Lkas_LdwsActivemode",
     "CF_Lkas_LdwsSysState",
@@ -83,6 +83,26 @@ def create_lkas11(packer, frame, CP, apply_torque, steer_req,
     # This field is actually LdwsActivemode
     # Genesis and Optima fault when forwarding while engaged
     values["CF_Lkas_LdwsActivemode"] = 2
+
+  # Stationary display test only: never copy stock steering torque.
+  if stock_lkas_display and CP.carFingerprint == CAR.HYUNDAI_SANTA_FE:
+    stock_state = (
+      lkas11["CF_Lkas_LdwsSysState"],
+      lkas11["CF_Lkas_LdwsOpt_USM"],
+      lkas11["CF_Lkas_FcwOpt_USM"],
+    )
+
+    no_stock_warning = (
+      not lkas11["CF_Lkas_SysWarning"]
+      and not lkas11["CF_Lkas_FcwCollisionWarning"]
+      and not lkas11["CF_Lkas_LdwsLHWarning"]
+      and not lkas11["CF_Lkas_LdwsRHWarning"]
+    )
+
+    if no_stock_warning and stock_state in ((1, 2, 1), (0, 6, 0)):
+      values["CF_Lkas_LdwsSysState"] = stock_state[0]
+      values["CF_Lkas_LdwsOpt_USM"] = stock_state[1]
+      values["CF_Lkas_FcwOpt_USM"] = stock_state[2]
 
   dat = packer.make_can_msg("LKAS11", 0, values)[1]
 
