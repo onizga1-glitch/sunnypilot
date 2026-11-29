@@ -886,6 +886,8 @@ class SafetyTest(SafetyTestBase):
       for attr in dir(test):
         if attr.startswith("Test") and attr != current_test:
           tc = getattr(test, attr)
+          if tf == "test_release_build.py" and attr == "TestBuild":
+            continue
           tx = tc.TX_MSGS
           if tx is not None and not attr.endswith('Base'):
             # No point in comparing different Tesla safety modes
