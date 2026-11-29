@@ -186,6 +186,11 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
 
     # save the entire LKAS11 and CLU11
     self.lkas11 = copy.copy(cp_cam.vl["LKAS11"])
+    # Stock LKAS state observation (diagnostic only)
+    self.stock_lkas_option = self.lkas11.get("CF_Lkas_LdwsOpt_USM")
+    self.stock_lkas_sys_state = self.lkas11.get("CF_Lkas_LdwsSysState")
+    self.stock_lkas_rx_timestamp = cp_cam.ts_nanos["LKAS11"]["CF_Lkas_LdwsOpt_USM"]
+    self.stock_lkas_new_values = tuple(cp_cam.vl_all["LKAS11"].get("CF_Lkas_LdwsOpt_USM", ()))
     self.clu11 = copy.copy(cp.vl["CLU11"])
     self.steer_state = cp.vl["MDPS12"]["CF_Mdps_ToiActive"]  # 0 NOT ACTIVE, 1 ACTIVE
     prev_cruise_buttons = self.cruise_buttons[-1]
